@@ -1179,5 +1179,15 @@ section{animation:rise .8s ease both}@keyframes rise{from{opacity:0;transform:tr
 @media(prefers-reduced-motion:reduce){.rays,section{animation:none}}
 &lt;/style&gt;&lt;div class=&quot;rays&quot; aria-hidden=&quot;true&quot;&gt;&lt;/div&gt;&lt;script&gt;document.addEventListener(&#x27;click&#x27;,function(e){var a=e.target.closest(&#x27;a[href^=&quot;#&quot;]&#x27;);if(!a)return;e.preventDefault();var t=document.getElementById(a.getAttribute(&#x27;href&#x27;).slice(1));if(t)t.scrollIntoView({behavior:&#x27;smooth&#x27;})})&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
 </script>
-<script>(function(){var v=document.getElementById('cv'),f=document.getElementById('cf');document.getElementById('co').onclick=function(){v.hidden=false;if(!f.srcdoc){var t=document.createElement('textarea');t.innerHTML=document.getElementById('cs').textContent;var d=t.value;f.srcdoc=d}};document.getElementById('cb').onclick=function(){v.hidden=true}})()</script></body>
+<script>(function(){var v=document.getElementById('cv'),f=document.getElementById('cf');document.getElementById('co').onclick=function(){v.hidden=false;if(!f.srcdoc){var t=document.createElement('textarea');t.innerHTML=document.getElementById('cs').textContent;var d=t.value;f.srcdoc=d}};document.getElementById('cb').onclick=function(){v.hidden=true}})()</script><button id="ao" style="position:fixed;left:14px;bottom:14px;z-index:10000;padding:13px 20px;border:0;border-radius:30px;background:#a9d5b8;color:#10251a;font-weight:700">Ask my AI</button>
+<div id="ab" hidden style="position:fixed;left:12px;right:12px;bottom:76px;max-width:380px;z-index:10000;background:#16281e;color:#fff;border:1px solid #7ea68c;border-radius:16px;padding:12px">
+<div id="al" aria-live="polite" style="height:40vh;overflow-y:auto;white-space:pre-wrap">Ask me about Abubakar or your course topics.</div>
+<div style="display:flex;gap:8px;margin-top:8px"><input id="ai" maxlength="800" aria-label="Your question" style="flex:1;min-width:0;padding:10px;border-radius:8px;border:0;background:#fff;color:#111;font-size:16px"><button id="as" style="padding:10px 16px;border:0;border-radius:8px;background:#a9d5b8;color:#10251a">Send</button></div></div>
+<script>(function(){var $=function(i){return document.getElementById(i)},h=[],busy=false;
+function say(t){var d=document.createElement('p');d.textContent=t;$('al').appendChild(d);$('al').scrollTop=1e9;return d}
+async function send(){var t=$('ai').value.trim();if(!t||busy)return;busy=true;$('ai').value='';say('You: '+t);h.push({role:'user',text:t});var d=say('Thinking…');
+try{var r=await fetch('https://abubakar-siddique.vercel.app/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({history:h.slice(-7)})});var j=await r.json();if(!r.ok)throw Error(j.error);h.push({role:'model',text:j.reply});d.textContent='AI: '+j.reply}
+catch(e){h.pop();d.textContent='The AI did not answer. Please try again.'}busy=false;$('al').scrollTop=1e9}
+$('ao').onclick=function(){$('ab').hidden=!$('ab').hidden};$('as').onclick=send;$('ai').onkeydown=function(e){if(e.key==='Enter')send()}})()</script>
+</body>
 </html>
