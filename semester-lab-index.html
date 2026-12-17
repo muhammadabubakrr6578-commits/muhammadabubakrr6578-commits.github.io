@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Semester Lab | Discrete Structures</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 system-ui,sans-serif;background:#f3f5ff;color:#1b1f4b}
+header{background:linear-gradient(120deg,#2b2d8f,#7b2ff7,#e8457c);background-size:200% 200%;animation:flow 12s ease infinite alternate;color:#fff;text-align:center;padding:24px 14px}
+@keyframes flow{to{background-position:100% 100%}}h1{margin:0;font-size:clamp(32px,8vw,56px)}canvas{width:100%;max-width:520px}
+main{max-width:900px;margin:auto;padding:14px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+button,input,select,textarea{font:inherit;border:2px solid #c9ccf5;border-radius:10px;padding:8px 12px;background:#fff;color:#1b1f4b;max-width:100%}button{cursor:pointer;font-weight:600}
+input,textarea{width:100%;margin:4px 0}
+.tile{text-align:left;min-height:100px;transition:.25s;animation:pop .5s both}.tile:hover{transform:translateY(-6px) rotate(-1deg);border-color:#7b2ff7;box-shadow:0 12px 24px #7b2ff733}
+@keyframes pop{from{opacity:0;transform:scale(.8)}}.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 6px 20px #2b2d8f18;overflow-x:auto;animation:pop .35s both}
+h2,h3{color:#5a22c4;margin:4px 0}.out{background:#eef0ff;border-left:5px solid #e8457c;padding:10px;border-radius:8px;margin-top:8px}
+table{border-collapse:collapse}td,th{border:1px solid #c9ccf5;padding:3px 12px;text-align:center}svg{width:100%;max-height:320px}
+.bar{display:inline-block;width:26px;margin:2px;background:#7b2ff7;color:#fff;font-size:12px;vertical-align:bottom;text-align:center;transition:height .3s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+body{background:linear-gradient(135deg,#eef2ff,#fdf2f8,#ecfeff,#fefce8);background-size:400% 400%;animation:flow 20s ease infinite alternate}
+header{border-radius:0 0 32px 32px;box-shadow:0 10px 30px #7b2ff755}
+.tile{border:0;color:#fff;border-radius:18px;background:linear-gradient(135deg,hsl(var(--h) 75% 46%),hsl(calc(var(--h) + 45) 80% 40%))}.tile h3{color:#fff}
+.tile:hover{box-shadow:0 14px 28px hsl(var(--h) 70% 45%/.45)}
+.card{border-top:5px solid #7b2ff7;animation:rise .55s both}.card+.card{animation-delay:.12s;border-color:#e8457c}.card+.card+.card{animation-delay:.24s;border-color:#06b6d4}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+button{transition:.2s}button:hover{transform:translateY(-2px);box-shadow:0 6px 14px #7b2ff740}button:active{transform:scale(.95)}
+.out{animation:rise .4s}tr{animation:rise .4s both}circle,path,td{transition:.4s}
+.cell{width:42px;height:38px;padding:0}.on{background:#7b2ff7;color:#fff}
+.dot{position:fixed;width:9px;height:14px;pointer-events:none;animation:fall 1.3s ease-in forwards}@keyframes fall{to{transform:translateY(60vh) rotate(540deg);opacity:0}}
+</style></head><body>
+<header><canvas id="hero" width="520" height="190" aria-label="Rotating network of 14 topics"></canvas><h1>Semester Lab</h1><p>One student's semester, explained with discrete structures<br>GE 105 · Muhammad Abubakar Siddique · BS AI</p></header>
+<main id="app"></main>
+<script>
+const $=i=>document.getElementById(i),val=i=>$(i).value,esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const list=s=>[...new Set(s.split(',').map(x=>x.trim()).filter(Boolean))],nums=i=>val(i).split(',').filter(x=>x.trim()).map(Number).filter(Number.isFinite).slice(0,20);
+const inp=(id,label,v)=>`<label>${label}<input id="${id}" value="${v}"></label>`,area=(id,v)=>`<textarea id="${id}" rows="5">${v}</textarea>`;
+const show=h=>$('out').innerHTML=h,lines=i=>val(i).split('\n').map(l=>l.trim().split(/\s+/)).filter(a=>a.length>1);
+const gcd=(a,b)=>b?gcd(b,a%b):a,perm=(n,k)=>{let r=1n;for(let i=0;i<k;i++)r*=BigInt(n-i);return r},comb=(n,k)=>perm(n,k)/perm(k,k);
+function arrows(s){let d=0;for(const op of['<->','->']){d=0;for(let i=0;i<s.length;i++){if(s[i]==='(')d++;else if(s[i]===')')d--;else if(!d&&s.startsWith(op,i)&&!(op==='->'&&s[i-1]==='<')){const a=arrows(s.slice(0,i)),b=arrows(s.slice(i+op.length));return op==='->'?`(!(${a})||(${b}))`:`((${a})===(${b}))`}}}
+let o='';for(let i=0;i<s.length;i++){if(s[i]!=='('){o+=s[i];continue}let k=1,j=i+1;for(;j<s.length&&k;j++){if(s[j]==='(')k++;if(s[j]===')')k--}if(k)throw 0;o+='('+arrows(s.slice(i+1,j-1))+')';i=j-1}return o}
+function truth(e){e=arrows(e);if(!/^(?:[pqr!()\s]|&&|\|\||===)+$/.test(e))throw 0;const f=Function('p','q','r','return !!('+e+')');return[7,6,5,4,3,2,1,0].map(m=>{const v=[!!(m&4),!!(m&2),!!(m&1)];return[...v,f(...v)]})}
+function colour(E){const c={};[...new Set(E.flatMap(e=>e.slice(0,2)))].forEach(n=>{const u=E.filter(e=>e.includes(n)).map(e=>c[e[0]===n?e[1]:e[0]]);let k=1;while(u.includes(k))k++;c[n]=k});return c}
+function route(E,s){const d={[s]:0},done=new Set;for(;;){const u=Object.keys(d).filter(n=>!done.has(n)).sort((a,b)=>d[a]-d[b])[0];if(u===undefined)return d;done.add(u);E.forEach(([a,b,w])=>{const v=a===u?b:b===u?a:null;if(v&&+w>=0&&!(d[v]<=d[u]+ +w))d[v]=d[u]+ +w})}}
+function bsearch(a,x){let l=0,h=a.length-1,c=0;while(l<=h){const m=(l+h)>>1;c++;if(a[m]===x)return[true,c];a[m]<x?l=m+1:h=m-1}return[false,c]}
+let timer;
+// [title, semester use, definition, theorem and proof, worked example, lab inputs, lab run, question, options, correct]
+const T=[
+['Logic','Exam eligibility','A proposition is true or false. Connectives: ! (not), && (and), || (or), -> (implies), <-> (if and only if).','De Morgan: ¬(p∧q) ≡ ¬p∨¬q. Proof: the left side is true exactly when at least one of p, q is false, which is exactly when the right side is true. ∎','p = attendance ≥75%, q = fee paid, r = exemption. Rule (p∨r)∧q. With p=F, q=T, r=T the student may sit.',inp('e','What-if: edit the rule (p q r ! && || -> <->)','(p || r) && q'),()=>{try{show('<table><tr><th>p<th>q<th>r<th>rule</tr>'+truth(val('e')).map(r=>'<tr>'+r.map(b=>'<td>'+(b?'T':'F')).join('')+'</tr>').join('')+'</table>')}catch{show('Use p q r ! && || -> <-> ( )')}},'¬(p∨q) is equivalent to',['¬p∧¬q','¬p∨¬q','p∧q'],0],
+['Predicates & quantifiers','Class results','A predicate P(x) depends on x. ∀ means every x; ∃ means at least one x.','¬∀x P(x) ≡ ∃x ¬P(x). Proof: "not every x satisfies P" holds exactly when some x fails P. ∎','Marks 70, 45, 80 with pass mark 50: ∀x Pass(x) is false (45 is a counterexample); ∃x Pass(x) is true.',inp('m','Marks','70,45,80')+inp('p','Pass mark',50),()=>{const a=nums('m'),f=a.filter(x=>x<+val('p'));show(`∀x Pass(x): <b>${!f.length}</b><br>∃x Pass(x): <b>${f.length<a.length}</b><br>Counterexamples: ${f.join(', ')||'none'}`)},'To disprove ∀x P(x) you need',['every x','one counterexample','one example'],1],
+['Inference & induction','Reasoning about rules','An argument is valid when no case has true premises and a false conclusion.','1+2+…+n = n(n+1)/2 for n≥1. Proof: n=1 holds. Assume it for k; adding k+1 gives k(k+1)/2+(k+1) = (k+1)(k+2)/2. ∎','Modus ponens: "If I register, I get a card. I registered." So I get a card.','<select id="a"><option value="p,q">Modus ponens (p, so q)</option><option value="!q,!p">Modus tollens (not q, so not p)</option><option value="q,p">Affirming the consequent (q, so p)</option></select>',()=>{const[x,c]=val('a').split(','),f=s=>Function('p','q','return '+s),bad=[[1,1],[1,0],[0,1],[0,0]].filter(([p,q])=>(!p||q)&&f(x)(p,q)&&!f(c)(p,q));show('Premise p→q plus the chosen premise: <b>'+(bad.length?'invalid, countermodel p='+!!bad[0][0]+', q='+!!bad[0][1]:'valid')+'</b>')},'Induction needs',['many examples','base case and step','only a step'],1],
+['Sets','Choosing electives','A set is a collection of distinct objects. ∪ union, ∩ intersection, − difference.','|A∪B| = |A|+|B|−|A∩B| for finite sets. Proof: |A|+|B| counts shared elements twice, so subtract them once. ∎','A={Ali,Sara}, B={Sara,Zain}: |A∪B| = 2+2−1 = 3.',inp('A','AI elective','Ali, Sara, Hamza')+inp('B','Web elective','Sara, Zain'),()=>{const A=list(val('A')),B=list(val('B')),I=A.filter(x=>B.includes(x)),U=[...new Set([...A,...B])],s=a=>'{'+esc(a.join(', '))+'}';show(`A∪B=${s(U)}<br>A∩B=${s(I)}<br>A−B=${s(A.filter(x=>!B.includes(x)))}<br>${U.length} = ${A.length}+${B.length}−${I.length}`)},'A set of 3 elements has how many subsets?',['8','6','3'],0],
+['Relations & partial orders','Course prerequisites','A partial order is reflexive, antisymmetric and transitive. A Hasse diagram draws it in levels.','"Same course or a prerequisite of it" is a partial order when there is no cycle. Proof: it is reflexive by definition; chains join, so it is transitive; a two-way link between different courses would be a cycle, so it is antisymmetric. ∎','PF → OOP → DSA means PF is also needed before DSA.',area('g','PF OOP\nOOP DSA\nDS DSA\nDSA AI'),()=>{const E=lines('g'),N=[...new Set(E.flatMap(e=>e.slice(0,2)))];let L={},left=[...N],k=1;while(left.length){const now=left.filter(n=>!E.some(([a,b])=>b===n&&left.includes(a)));if(!now.length)return show('Cycle found: not a partial order.');now.forEach(n=>L[n]=k);left=left.filter(n=>!now.includes(n));k++}show('Valid partial order. Hasse levels:<br>'+Array.from({length:k-1},(_,i)=>`Level ${i+1}: ${esc(N.filter(n=>L[n]===i+1).join(', '))}`).join('<br>'))},'A partial order must be',['symmetric','antisymmetric','irreflexive'],1],
+['Functions','Exam seat numbers','A function gives each input exactly one output. Injective: no shared outputs. Surjective: every output used.','Pigeonhole: with more students than seats, no seating is injective. Proof: if each seat held at most one student, students ≤ seats, a contradiction. ∎','f(roll) = roll mod 5: rolls 2 and 7 both get seat 2.',inp('r','Roll numbers','11,12,13,17')+inp('s','Seats',5),()=>{const s=+val('s'),a=[...new Set(nums('r'))];if(!(s>0&&Number.isInteger(s))||a.some(x=>x<0||!Number.isInteger(x)))return show('Use whole numbers.');const o=a.map(x=>x%s),u=new Set(o).size;show(a.map((x,i)=>x+' → seat '+o[i]).join('<br>')+`<br>Injective: <b>${u===a.length}</b>, surjective: <b>${u===s}</b>`)},'An injective and surjective function is',['bijective','constant','partial'],0],
+['Sequences & recurrences','Study plan','A recurrence defines each term from earlier terms.','For aₙ = aₙ₋₁ + d: aₙ = a₀ + nd. Proof: true for n=0; if true for k, then aₖ₊₁ = a₀+kd+d = a₀+(k+1)d. ∎','Start at 2 study hours, add 1 weekly: week 4 gives 6 hours.',inp('a','Start hours',2)+inp('d','Weekly increase',1)+inp('n','Weeks (max 20)',8),()=>{const a=+val('a'),d=+val('d'),n=Math.max(0,Math.min(20,Math.floor(+val('n'))||0));let t=a,o=[];for(let i=0;i<=n;i++){o.push(t);t+=d}show(`Recurrence: ${o.join(', ')}<br>Closed form a${n} = <b>${a+n*d}</b>`)},'aₙ=2aₙ₋₁, a₀=1. a₃ is',['6','8','9'],1],
+['Number theory','Lab rotation cycles','a mod b is the remainder. gcd is the greatest common divisor.','gcd(a,b) = gcd(b, a mod b) for b>0. Proof: a = qb+r, so a number divides a and b exactly when it divides b and r. ∎','Labs repeating every 4 and 6 days meet every lcm = 12 days.',inp('a','Lab A every (days)',4)+inp('b','Lab B every (days)',6),()=>{const a=+val('a'),b=+val('b');show([a,b].every(x=>Number.isInteger(x)&&x>0)?`gcd = ${gcd(a,b)}<br>They meet every <b>${a/gcd(a,b)*b}</b> days`:'Use positive whole numbers.')},'gcd(18,12) is',['6','36','2'],0],
+['Counting','Course selection','P(n,k) counts ordered choices; C(n,k) counts unordered choices.','C(n,k)·k! = P(n,k). Proof: ordering each chosen group in k! ways gives every ordered choice exactly once. ∎','Choose 3 electives from 7: C(7,3) = 35.',inp('n','Courses n',7)+inp('k','Choose k',3),()=>{const n=+val('n'),k=+val('k');show(Number.isInteger(n)&&Number.isInteger(k)&&k>=0&&k<=n&&n<=100?`C = <b>${comb(n,k)}</b><br>P = ${perm(n,k)}`:'Need 0 ≤ k ≤ n ≤ 100.')},'Order matters in',['combination','permutation','set'],1],
+['Algorithm growth','Handling more students','Big-O gives an upper bound on growth, ignoring constant factors.','n is O(n²). Proof: n ≤ 1·n² for every n ≥ 1. ∎','For n=16: log₂n=4, n²=256, 2ⁿ=65536.','<label>Students n <input type="range" id="n" min="1" max="40" value="16"></label>',()=>{const n=+val('n');show(`n = ${n}<br>log₂n = ${Math.log2(n).toFixed(1)}<br>n² = ${n*n}<br>2ⁿ = ${(2**n).toLocaleString()}`)},'Which grows fastest?',['n²','2ⁿ','n log n'],1],
+['Searching','Finding a roll number','Linear search checks one by one; binary search halves a sorted list.','Binary search needs at most ⌊log₂n⌋+1 checks. Proof: each failed check keeps at most half the items, and it stops when none remain. ∎','In 1000 sorted records it needs at most 10 checks.',inp('a','Roll numbers','3,8,12,19,25,31,44')+inp('x','Find',31),()=>{const a=nums('a').sort((p,q)=>p-q),x=+val('x'),[f,c]=bsearch(a,x),i=a.indexOf(x);show(`${f?'Found':'Not found'}<br>Linear: ${i<0?a.length:i+1} checks<br>Binary: <b>${c}</b> checks`)},'Binary search needs the list to be',['sorted','short','unique'],0],
+['Sorting','Merit list','Bubble sort swaps neighbours that are in the wrong order.','After pass i, the i largest marks are in their final places. Proof: by induction, each pass carries the largest remaining mark to the end of the unsorted part. ∎','5,2,4 → 2,4,5.',inp('a','Marks (0 to 100)','72,45,90,60,33,81'),()=>{clearInterval(timer);const a=nums('a');let i=0,j=0;const draw=()=>show(a.map(x=>`<span class="bar" style="height:${Math.max(18,Math.min(100,x)*1.6)}px">${x}</span>`).join(''));draw();timer=setInterval(()=>{if(!$('out')||i>=a.length-1)return clearInterval(timer);if(a[j]>a[j+1])[a[j],a[j+1]]=[a[j+1],a[j]];if(++j>=a.length-1-i){j=0;i++}draw()},350)},'Bubble sort worst case is',['O(n)','O(n²)','O(log n)'],1],
+['Graphs','Exam timetable & campus route','A graph has vertices and edges. Colouring gives joined vertices different colours.','Σ deg(v) = 2|E|. Proof: every edge adds one to each of its two ends. ∎ Greedy colouring is valid but may not use the fewest slots.','Default route Gate → Library → Dept → Exam = 4+3+2 = 9 minutes.','Exam clashes (one pair per line)'+area('g','DS PF\nPF ICT\nICT DS\nICT English\nEnglish Math')+'Campus paths: from, to, minutes (route Gate to Exam)'+area('w','Gate Library 4\nGate Dept 10\nLibrary Dept 3\nDept Exam 2\nLibrary Exam 8'),()=>{const E=lines('g'),c=colour(E),N=Object.keys(c),P=n=>{const a=N.indexOf(n)*6.283/N.length;return[200+110*Math.cos(a),140+110*Math.sin(a)]},d=route(lines('w'),'Gate');show('<svg viewBox="0 0 400 280">'+E.map(([a,b])=>`<path d="M${P(a)}L${P(b)}" stroke="#99a"/>`).join('')+N.map(n=>`<circle cx="${P(n)[0]}" cy="${P(n)[1]}" r="24" fill="hsl(${c[n]*95},70%,75%)"/><text x="${P(n)[0]}" y="${P(n)[1]+4}" text-anchor="middle" font-size="11">${esc(n)} ${c[n]}</text>`).join('')+`</svg><br>Time slots used: <b>${Math.max(0,...Object.values(c))}</b><br>Shortest Gate → Exam: <b>${d.Exam??'no route'}</b> minutes`)},'A triangle needs how many colours?',['2','3','4'],1],
+['Trees','Marks records','A tree is connected with no cycle. A search tree puts smaller values left.','A tree with n≥1 vertices has n−1 edges. Proof: true for n=1. A larger tree has a leaf; remove it with its edge, apply induction, then add both back. ∎','Insert 50,30,70: inorder gives 30,50,70.',inp('a','Marks','50,30,70,20,40,80'),()=>{let root;const a=[...new Set(nums('a'))];a.forEach(v=>{let n={v},p=root;if(!p)return root=n;for(;;){const s=v<p.v?'l':'r';if(!p[s])return p[s]=n;p=p[s]}});const o={pre:[],in:[],post:[]},s=[...a].sort((x,y)=>x-y);let h='';(function w(n,d,px,py){if(!n)return;const x=30+s.indexOf(n.v)*540/Math.max(1,s.length-1),y=25+d*45;if(py)h+=`<path d="M${px} ${py}L${x} ${y}" stroke="#99a"/>`;o.pre.push(n.v);w(n.l,d+1,x,y);o.in.push(n.v);w(n.r,d+1,x,y);o.post.push(n.v);h+=`<circle cx="${x}" cy="${y}" r="16" fill="#ddd6ff"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="12">${n.v}</text>`})(root,0);show(`<svg viewBox="0 0 600 ${a.length*45+20}">${h}</svg><br>Preorder: ${o.pre}<br>Inorder: ${o.in}<br>Postorder: ${o.post}<br>Edges: ${Math.max(0,a.length-1)}`)},'A tree with 10 vertices has',['10 edges','9 edges','11 edges'],1]];
+
+const R=new Set(['0,0','1,1','2,2','3,3','0,1']);
+function flip(i,j){const k=i+','+j;R.has(k)?R.delete(k):R.add(k);rel()}
+function props(S){const h=(i,j)=>S.has(i+','+j),a=[0,1,2,3];return{Reflexive:a.every(i=>h(i,i)),Symmetric:a.every(i=>a.every(j=>!h(i,j)||h(j,i))),Antisymmetric:a.every(i=>a.every(j=>i===j||!(h(i,j)&&h(j,i)))),Transitive:a.every(i=>a.every(j=>a.every(k=>!(h(i,j)&&h(j,k))||h(i,k))))}}
+function rel(){show([0,1,2,3].map(i=>[0,1,2,3].map(j=>`<button class="cell ${R.has(i+','+j)?'on':''}" onclick="flip(${i},${j})">${i+1}${j+1}</button>`).join(' ')).join('<br>')+'<br>'+Object.entries(props(R)).map(([k,v])=>`${v?'✅':'❌'} ${k}`).join('<br>'))}
+const G={A:['B','C'],B:['A','D','E'],C:['A','F'],D:['B'],E:['B','F'],F:['C','E']},XY={A:[200,30],B:[100,100],C:[300,100],D:[40,200],E:[160,200],F:[300,200]};
+function search(s,bfs){const todo=[s],seen=[];while(todo.length){const u=bfs?todo.shift():todo.pop();if(seen.includes(u))continue;seen.push(u);const n=G[u].filter(v=>!seen.includes(v));todo.push(...(bfs?n:n.reverse()))}return seen}
+const pic=(E,hot,lit)=>'<svg viewBox="0 0 340 240">'+E.map(([a,b,w])=>`<path d="M${XY[a]}L${XY[b]}" stroke="${hot.includes(a+b)?'#e8457c':'#bbc'}" stroke-width="${hot.includes(a+b)?6:2}"/>`+(w?`<text x="${(XY[a][0]+XY[b][0])/2}" y="${(XY[a][1]+XY[b][1])/2}">${w}</text>`:'')).join('')+Object.keys(XY).map(n=>`<circle cx="${XY[n][0]}" cy="${XY[n][1]}" r="18" fill="${lit.includes(n)?'#7b2ff7':'#ddd6ff'}"/><text x="${XY[n][0]}" y="${XY[n][1]+5}" text-anchor="middle" fill="${lit.includes(n)?'#fff':'#000'}">${n}</text>`).join('')+'</svg>';
+function walk(){clearInterval(timer);const o=search(val('s'),val('t')==='b'),E=Object.keys(G).flatMap(a=>G[a].filter(b=>a<b).map(b=>[a,b]));let i=0;const d=()=>show(pic(E,[],o.slice(0,i))+'Visited: '+o.slice(0,i).join(' → '));d();timer=setInterval(()=>{if(!$('out')||i>=o.length)return clearInterval(timer);i++;d()},600)}
+function kruskal(E){const p={},f=x=>p[x]&&p[x]!==x?f(p[x]):x;return[...E].sort((a,b)=>a[2]-b[2]).filter(([a,b])=>{const x=f(a),y=f(b);if(x===y)return false;p[x]=y;return true})}
+function mst(){clearInterval(timer);const w=nums('w');if(w.length!==8||w.some(x=>x<0))return show('Enter 8 weights, 0 or more.');const E=['AB','AC','BD','BE','CF','EF','DE','BC'].map((e,i)=>[e[0],e[1],w[i]]),T=kruskal(E);let i=0;const d=()=>show(pic(E,T.slice(0,i).map(e=>e[0]+e[1]),[])+`Edges chosen: ${i} of 5, total weight <b>${T.slice(0,i).reduce((a,e)=>a+e[2],0)}</b>`);d();timer=setInterval(()=>{if(!$('out')||i>=T.length)return clearInterval(timer);i++;d()},600)}
+function greedy(c,n){const o=[];[...c].sort((a,b)=>b-a).forEach(x=>{while(n>=x){o.push(x);n-=x}});return n?null:o}
+function best(c,n){const d=[[]];for(let i=1;i<=n;i++)for(const x of c){const p=d[i-x];if(p&&(!d[i]||p.length+1<d[i].length))d[i]=[...p,x]}return d[n]||null}
+function coins(){const c=nums('c').filter(x=>Number.isInteger(x)&&x>0),n=+val('n');if(!c.length||!Number.isInteger(n)||n<0||n>500)return show('Use positive coins and an amount 0 to 500.');const f=a=>a?`${a.length} coins (${a.join(' + ')||'none'})`:'no answer';show(`Greedy: ${f(greedy(c,n))}<br>Optimal (dynamic programming): <b>${f(best(c,n))}</b>`)}
+function pascal(){const m=+val('m'),N=+val('r');let row=[1],h='';for(let i=0;i<N;i++){h+=row.map((v,j)=>`<circle cx="${200+(j-i/2)*12}" cy="${8+i*11}" r="5.5" fill="hsl(${v*360/m},80%,${v?55:90}%)"/>`).join('');row=[1,...row.slice(1).map((v,j)=>(v+row[j])%m),1]}show(`<svg viewBox="0 0 400 ${N*11+10}">${h}</svg>Rows: ${N}, coloured by C(n,k) mod ${m}`)}
+function cube(){clearInterval(timer);let a=0;const d=()=>{if(!$('out'))return clearInterval(timer);a+=.04;const P=[...Array(8)].map((_,i)=>{const x=i&4?1:-1,y=i&2?1:-1,z=i&1?1:-1,X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a);return[170+X*75,120-y*65+Z*25]}),f=val('f');let h='';P.forEach((p,i)=>[1,2,4].forEach(b=>{if(!(i&b))h+=`<path d="M${p}L${P[i|b]}" stroke="#99a"/>`}));P.forEach((p,i)=>{const v=[i>>2&1,i>>1&1,i&1],s=v[0]+v[1]+v[2],t=f==='x'?s%2:f==='m'?s>1:s===3;h+=`<circle cx="${p[0]}" cy="${p[1]}" r="17" fill="${t?'#e8457c':'#ddd6ff'}"/><text x="${p[0]}" y="${p[1]+4}" text-anchor="middle" font-size="12">${v.join('')}</text>`});$('out').innerHTML=`<svg viewBox="0 0 340 240">${h}</svg>Pink vertices: output 1`};d();timer=setInterval(d,60)}
+T.push(
+['Relation matrix lab','Who follows whom','A relation on {1,2,3,4} is a set of ordered pairs.','The identity relation is symmetric and antisymmetric. Proof: it holds only pairs (a,a), so reversing a pair changes nothing. ∎','Button 12 means 1 is related to 2. Tap to toggle it.','Tap the pairs below.',rel,'Can a relation be both symmetric and antisymmetric?',['Yes','No'],0],
+['BFS & DFS animator','Exploring the campus network','BFS uses a queue; DFS uses a stack.','BFS visits vertices in order of distance from the start. Proof: the queue holds distance d vertices ahead of distance d+1 vertices, and each new neighbour joins the back. By induction on d the order follows. ∎','From A, BFS gives A B C D E F.','<select id="s"><option>A</option><option>D</option><option>F</option></select> <select id="t"><option value="b">BFS</option><option value="d">DFS</option></select>',walk,'BFS uses a',['stack','queue','tree'],1],
+['Minimum spanning tree','Cheapest campus cabling','A spanning tree joins all vertices with no cycle. A minimum one has the least total weight.','Cut property: a lightest edge e crossing a cut lies in some minimum spanning tree. Proof: take one without e and add e. The cycle formed crosses the cut again by an edge f at least as heavy; swapping f for e is no worse. ∎ Kruskal applies this repeatedly.','Six buildings need exactly 5 cables.',inp('w','Weights of AB,AC,BD,BE,CF,EF,DE,BC','4,3,5,2,6,1,7,8'),mst,'A spanning tree on 6 vertices has',['6 edges','5 edges'],1],
+['Greedy vs optimal','Paying canteen change','Greedy takes the largest coin that fits.','Greedy is not always optimal. Proof by counterexample: coins {1,3,4}, amount 6. Greedy gives 4+1+1, but 3+3 is shorter. ∎','Change the coins and compare.',inp('c','Coins','1,3,4')+inp('n','Amount',6),coins,'One counterexample can',['disprove a general claim','prove it'],0],
+["Pascal's triangle patterns",'Seeing combinations','Each entry is C(n,k).','C(n,k)=C(n−1,k−1)+C(n−1,k) for 0<k<n. Proof: a k-subset either contains the last element or does not. ∎','Mod 2 draws a Sierpinski pattern.','<label>Modulus<input type="range" id="m" min="2" max="7" value="2"></label><label>Rows<input type="range" id="r" min="4" max="32" value="32"></label>',pascal,'C(4,2) is',['4','6','8'],1],
+['3D Boolean cube','Three-switch circuits','Q₃ has the 8 bit strings as vertices; edges join strings differing in one bit.','Q₃ has 12 edges. Proof: 8 vertices of degree 3 give degree sum 24, which is 2|E|. ∎','XOR lights strings with an odd number of 1s.','<select id="f"><option value="x">XOR (parity)</option><option value="m">Majority</option><option value="a">AND</option></select>',cube,'Degree of each vertex in Q₃',['2','3','8'],1]);
+function cheer(){for(let i=0;i<40;i++){const d=document.createElement('i');d.className='dot';d.style.cssText=`left:${Math.random()*100}vw;top:${Math.random()*25}vh;background:hsl(${i*37},90%,55%)`;document.body.append(d);setTimeout(()=>d.remove(),1400)}}
+function home(){clearInterval(timer);$('app').innerHTML='<div class="grid">'+T.map((t,i)=>`<button class="tile" style="--h:${i*37%360};animation-delay:${i*50}ms" onclick="openT(${i})"><h3>${i+1}. ${t[0]}</h3>${t[1]}</button>`).join('')+'<button class="tile" style="--h:160" onclick="tests()"><h3>Testing</h3>Self-checks and limits</button></div>'}
+const back='<button onclick="home()">← All topics</button>';
+function openT(i){clearInterval(timer);const t=T[i];$('app').innerHTML=back+`<div class="card"><h2>${t[0]}</h2><i>${t[1]}</i><p>${t[2]}</p><h3>Theorem and proof</h3><p>${t[3]}</p><h3>Worked example</h3><p>${t[4]}</p></div><div class="card"><h3>Lab and what-if</h3><p>Change the input, predict the result, then run.</p>${t[5]}<br><button onclick="T[${i}][6]()">Run</button><div class="out" id="out" aria-live="polite"></div></div><div class="card"><h3>Check yourself</h3><p>${t[7]}</p>${t[8].map((o,j)=>`<button onclick="$('q').textContent='${j===t[9]?'Correct ✔':'Try again'}';${j===t[9]?'cheer()':''}">${o}</button> `).join('')}<p id="q" aria-live="polite"></p></div>`+(i<T.length-1?`<button onclick="openT(${i+1})">Next topic →</button>`:'');t[6]();scrollTo(0,$('app').offsetTop)}
+function tests(){const c=[['De Morgan rows are all true',truth('(!(p&&q)&&(!p||!q))||((p&&q)&&!(!p||!q))').every(r=>r[3])],['gcd(48,18)=6',gcd(48,18)===6],['C(7,3)=35',comb(7,3)===35n],['Binary search finds 9',bsearch([1,5,9],9)[0]],['Triangle uses 3 colours',Math.max(...Object.values(colour([['a','b'],['b','c'],['c','a']])))===3],['Shortest path picks 2, not 5',route([['a','b',1],['b','c',1],['a','c',5]],'a').c===2],['F→T is true',truth('p->q')[4][3]],['p<->p is a tautology',truth('p<->p').every(r=>r[3])],['BFS order from A',search('A',true).join('')==='ABCDEF'],['MST of a triangle weighs 3',kruskal([['a','b',1],['b','c',2],['a','c',3]]).reduce((a,e)=>a+e[2],0)===3],['Optimal change for 6 uses 2 coins',best([1,3,4],6).length===2]];$('app').innerHTML=back+'<div class="card"><h2>Self-checks</h2>'+c.map(([n,ok])=>`<p>${ok?'✅':'❌'} ${n}</p>`).join('')+'<h3>Limits</h3><p>Labs show finite examples with invented data. General claims rest on the written proofs. Route times must be zero or more.</p></div>'}
+const g=$('hero').getContext('2d');function spin(t){const a=matchMedia('(prefers-reduced-motion:reduce)').matches?1:t/3000,P=T.map((_,i)=>{const y=1-2*(i+.5)/T.length,r=Math.sqrt(1-y*y),b=i*2.4+a,z=r*Math.sin(b),f=1+z*.25;return[260+r*Math.cos(b)*150*f,95+y*75*f,6*f]});g.clearRect(0,0,520,190);g.strokeStyle='#ffffff66';g.fillStyle='#ffe66d';P.forEach((p,i)=>{[1,5].forEach(k=>{const q=P[(i+k)%T.length];g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()});g.beginPath();g.arc(p[0],p[1],p[2],0,7);g.fill()});requestAnimationFrame(spin)}
+requestAnimationFrame(spin);home();
+</script>
+<!-- ===== Added visual layer: colour, 3D, motion. Original code above is untouched. ===== -->
+<style>
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+header{position:relative;overflow:hidden}header>*{position:relative}
+header h1{text-shadow:0 1px 0 #c9b8ff,0 2px 0 #a98cf5,0 3px 0 #8a63e8,0 4px 0 #6a3fd0,0 5px 0 #4c25ad,0 12px 22px #0006;animation:bob 4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) perspective(500px) rotateX(14deg)}}
+#app .tile{position:relative;transform-style:preserve-3d;box-shadow:0 8px 0 hsl(var(--h) 70% 28%),0 16px 24px #2b2d8f33;margin-bottom:8px}
+#app .tile .art{display:block;width:100%;height:96px;margin-bottom:8px;border-radius:12px;background:#ffffff24;transform:translateZ(30px)}
+#app .card{box-shadow:0 8px 0 #d8dcfb,0 20px 34px #2b2d8f26}
+.lab{max-width:900px;margin:10px auto 30px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;perspective:1000px}
+.lab figure{margin:0;padding:12px;border-radius:20px;color:#fff;background:linear-gradient(145deg,#1d1b5e,#5b1fa8);box-shadow:0 10px 0 #120f3d,0 22px 34px #2b2d8f55;opacity:0;transform:rotateX(35deg) translateY(50px);transition:opacity .8s,transform .8s}
+.lab figure.in{opacity:1;transform:none}
+.lab canvas{width:100%;max-width:none;height:220px;display:block}
+.lab figcaption{text-align:center;font-weight:600}
+@media(prefers-reduced-motion:reduce){.lab figure{opacity:1;transform:none}}
+</style>
+<script>
+(()=>{
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches,TAU=Math.PI*2,hsl=(h,l=62)=>`hsl(${h} 90% ${l}%)`;
+function fit(c){const d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return[g,w,h]}
+function pr(x,y,z,a,b,w,h,s){let X=x*Math.cos(a)-z*Math.sin(a),Z=x*Math.sin(a)+z*Math.cos(a),Y=y*Math.cos(b)-Z*Math.sin(b);Z=y*Math.sin(b)+Z*Math.cos(b);const k=4/(4+Z);return[w/2+X*s*k,h/2+Y*s*k,k]}
+const line=(g,p,c,n=2)=>{g.strokeStyle=c;g.lineWidth=n;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke()};
+const dot=(g,p,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(p[0],p[1],r*p[2],0,TAU);g.fill()};
+const cube=[...Array(8)].map((_,i)=>[i&1?1:-1,i&2?1:-1,i&4?1:-1]);
+const edges=[];for(let i=0;i<8;i++)for(const b of[1,2,4])if(!(i&b))edges.push([i,i|b]);
+
+const bg=document.createElement('canvas');bg.id='bg';bg.setAttribute('aria-hidden','true');document.body.prepend(bg);
+function back(t){const[g,w,h]=fit(bg);g.globalAlpha=.35;
+for(let i=0;i<12;i++){const x=(i*.618%1)*w,y=h+60-((t*(14+i%5*6)+i*137)%(h+120)),s=14+i%4*9,p=cube.map(v=>{const q=pr(...v,t*.5+i,t*.3+i,0,0,s);return[q[0]+x,q[1]+y]});edges.forEach(e=>line(g,[p[e[0]],p[e[1]]],hsl(i*47,55)))}g.globalAlpha=1}
+
+const lab=document.createElement('section');lab.className='lab';document.body.append(lab);
+const scenes=[
+['Hypercube spinning in 3D',(g,w,h,t)=>{const p=[];for(const s of[1,.5])for(const v of cube)p.push(pr(v[0]*s,v[1]*s,v[2]*s,t*.6,.45,w,h,62));edges.forEach(([a,b])=>{line(g,[p[a],p[b]],hsl(190));line(g,[p[a+8],p[b+8]],hsl(320))});for(let i=0;i<8;i++){line(g,[p[i],p[i+8]],hsl(50),1);dot(g,p[i],4,'#fff');dot(g,p[i+8],3,'#fff')}}],
+['Growth of functions: n, n log n, n², 2ⁿ',(g,w,h,t)=>{const u=still?1:Math.min(1,t%6/4);[[n=>n,'n'],[n=>n*Math.log2(n),'n log n'],[n=>n*n,'n²'],[n=>2**n,'2ⁿ']].forEach(([f,l],i)=>{const p=[];for(let n=1;n<=1+9*u;n+=.2)p.push([20+(n-1)/9*(w-40),h-20-Math.log2(1+f(n))/10.1*(h-45),1]);line(g,p,hsl(i*85+40),3);dot(g,p[p.length-1],5,'#fff');g.fillStyle=hsl(i*85+40);g.font='14px system-ui';g.fillText(l,14,20+i*18)});g.fillStyle='#ccc';g.fillText('log scale',w-70,h-5)}],
+['Pascal’s triangle, row 8, as 3D bars',(g,w,h,t)=>{[1,8,28,56,70,56,28,8,1].forEach((v,i)=>{const bw=(w-40)/11,x=16+i*(bw+3),H=v/70*(h-60)*(still?1:.88+.12*Math.sin(t*2+i*.6)),y=h-20-H,d=9,q=(c,p)=>{g.fillStyle=c;g.beginPath();p.forEach(a=>g.lineTo(...a));g.fill()};q(hsl(i*38,58),[[x,y],[x+bw,y],[x+bw,h-20],[x,h-20]]);q(hsl(i*38,76),[[x,y],[x+d,y-d],[x+bw+d,y-d],[x+bw,y]]);q(hsl(i*38,38),[[x+bw,y],[x+bw+d,y-d],[x+bw+d,h-20-d],[x+bw,h-20]]);g.fillStyle='#fff';g.font='11px system-ui';g.fillText(v,x+1,h-5)})}],
+['Wave surface',(g,w,h,t)=>{const f=(x,z)=>pr(x,Math.sin(Math.hypot(x,z)*4-t*3)*.25,z,t*.25,-.6,w,h,85);for(let i=-7;i<=7;i++){const a=[],b=[];for(let j=-7;j<=7;j++){a.push(f(i/6,j/6));b.push(f(j/6,i/6))}line(g,a,hsl(200+i*12),1.4);line(g,b,hsl(300+i*10),1.4)}}],
+['Complete graph K₇',(g,w,h,t)=>{const p=[...Array(7)].map((_,i)=>pr(1.3*Math.cos(i*TAU/7),Math.sin(i*2+t)*.3,1.3*Math.sin(i*TAU/7),t*.4,-.55,w,h,80));p.forEach((a,i)=>p.slice(i+1).forEach(b=>line(g,[a,b],'#ffffff55',1)));p.forEach((a,i)=>dot(g,a,11,hsl(i*51)))}],
+['Sphere of points',(g,w,h,t)=>{for(let i=0;i<260;i++){const y=1-i/130,r=Math.sqrt(1-y*y),a=i*2.4,p=pr(r*Math.cos(a),y,r*Math.sin(a),t*.5,.3,w,h,88);dot(g,p,2.4,hsl(i*1.4+t*40))}}]];
+const views=scenes.map(([name,draw])=>{const f=document.createElement('figure');f.innerHTML=`<canvas role="img" aria-label="${name}"></canvas><figcaption>${name}</figcaption>`;lab.append(f);const v={f,c:f.firstChild,draw,on:false};new IntersectionObserver(([e])=>{v.on=e.isIntersecting;if(v.on)f.classList.add('in')}).observe(f);return v});
+
+// a picture on each topic tile
+function art(i){const c=['#fff','#ffe66d','#7df9ff'];let s='';
+const C=(x,y,r,f,o=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" opacity="${o}"/>`;
+if(i%3===0){const p=[...Array(6)].map((_,k)=>[100+38*Math.cos(k*TAU/6+i),48+34*Math.sin(k*TAU/6+i)]);p.forEach((a,k)=>{s+=`<path d="M${a}L${p[(k+1)%6]}M${a}L${p[(k+2)%6]}" stroke="#fff" opacity=".6"/>`});p.forEach((a,k)=>s+=C(a[0],a[1],6,c[k%3]))}
+else if(i%3===1){s=C(80,48,32,c[1],.75)+C(120,48,32,c[2],.6)+C(100,48,7,c[0])}
+else for(let k=0;k<7;k++){const H=18+(k*29+i*17)%60;s+=`<path d="M${42+k*17} ${88-H}h12v${H}h-12z" fill="${c[k%3]}"/><path d="M${42+k*17} ${88-H}l6-6h12l-6 6z" fill="#fff" opacity=".6"/>`}
+return`<svg class="art" viewBox="0 0 200 96" aria-hidden="true">${s}</svg>`}
+function decorate(){document.querySelectorAll('#app .tile:not([data-art])').forEach((b,i)=>{b.dataset.art=1;b.insertAdjacentHTML('afterbegin',art(i));
+if(still)return;b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;b.style.animation='none';b.style.transform=`perspective(600px) rotateX(${-y*22}deg) rotateY(${x*22}deg) translateY(-6px)`});b.addEventListener('pointerleave',()=>b.style.transform='')})}
+new MutationObserver(decorate).observe(document.getElementById('app'),{childList:true,subtree:true});decorate();
+
+function frame(ms){const t=still?2:ms/1000;back(t);views.forEach(v=>{if(v.on||still){const[g,w,h]=fit(v.c);v.draw(g,w,h,t)}});if(!still)requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+})();
+</script>
+<style>
+:root{color-scheme:dark}
+html{scroll-behavior:smooth}
+body{background:#070620;color:#e9e8ff;animation:none}
+header{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:30px 14px 90px;border-radius:0;box-shadow:none;background:radial-gradient(circle at 50% 30%,#35157a,#0d0a35 55%,#070620);animation:none}
+header>#sky{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+header #hero{max-width:640px;filter:drop-shadow(0 0 14px #7df9ff99)}
+header h1{font-size:clamp(46px,13vw,120px);line-height:1;letter-spacing:-.02em;animation:none;perspective:600px;text-shadow:0 1px 0 #b9a5ff,0 3px 0 #7656e0,0 6px 0 #3f1f99,0 0 40px #a06bff}
+h1 span{display:inline-block;animation:flip 1s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes flip{from{opacity:0;transform:translateY(80px) rotateX(-100deg) scale(.4)}}
+header p{animation:rise 1s 1s both}
+#go{margin-top:14px;padding:14px 34px;border:0;border-radius:40px;color:#070620;background:linear-gradient(90deg,#7df9ff,#ffe66d,#ff7ac6,#7df9ff);background-size:300%;animation:flow 5s linear infinite alternate,rise 1s 1.3s both}
+.tick{position:absolute;left:0;right:0;bottom:22px;overflow:hidden;white-space:nowrap;border-block:1px solid #ffffff22;padding:8px 0}
+.tick div{display:inline-block;animation:tick 40s linear infinite}
+@keyframes tick{to{transform:translateX(-50%)}}
+main{padding-top:40px}
+.card{background:#14123fdd;box-shadow:none;backdrop-filter:blur(8px)}
+#app .card{box-shadow:0 8px 0 #0b0928,0 20px 40px #000a}
+h2,h3{color:#c3a6ff}
+button:not(.tile):not(.on):not(#go),input,select,textarea{background:#1d1a55;color:#fff;border-color:#4a43a8}
+.out{background:#0c0a2c}
+.out svg{background:#eef0ff;border-radius:12px;color:#111}
+.out svg+br{line-height:2}
+td,th{border-color:#4a43a8}
+.tile{position:relative;overflow:hidden}
+#app .tile::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 40%,#fff5 50%,transparent 60%);transform:translateX(-120%);transition:transform .7s;pointer-events:none}
+#app .tile:hover::after{transform:translateX(120%)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script>
+(()=>{
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches,head=document.querySelector('header'),h1=head.querySelector('h1');
+h1.setAttribute('aria-label','Semester Lab');
+h1.innerHTML=[...'Semester Lab'].map((c,i)=>`<span aria-hidden="true" style="animation-delay:${i*.07}s">${c===' '?'&nbsp;':c}</span>`).join('');
+document.getElementById('hero').setAttribute('aria-label','Rotating network of 20 topics');
+const go=document.createElement('button');go.id='go';go.textContent='Enter the lab';go.onclick=()=>document.getElementById('app').scrollIntoView();head.append(go);
+const words=T.map(t=>t[0]).join('  ✦  ')+'  ✦  ';
+const tick=document.createElement('div');tick.className='tick';tick.setAttribute('aria-hidden','true');tick.innerHTML='<div></div>';tick.firstChild.textContent=words+words;head.append(tick);
+const c=document.createElement('canvas');c.id='sky';c.setAttribute('aria-hidden','true');head.prepend(c);
+const g=c.getContext('2d');let mx=0,my=0;
+head.addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+const cube=[...Array(8)].map((_,i)=>[i&1?1:-1,i&2?1:-1,i&4?1:-1]);
+const octa=[[1.5,0,0],[-1.5,0,0],[0,1.5,0],[0,-1.5,0],[0,0,1.5],[0,0,-1.5]];
+const f=1.618,ico=[];for(const a of[-1,1])for(const b of[-f,f])ico.push([0,a,b],[a,b,0],[b,0,a]);
+const near=(v,d)=>v.flatMap((a,i)=>v.slice(i+1).filter(b=>Math.abs(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])-d)<.1).map(b=>[a,b]));
+const torus=[];for(let i=0;i<20;i++)for(let j=0;j<8;j++){const P=(i,j)=>{const u=i*Math.PI/10,v=j*Math.PI/4,r=1.3+.45*Math.cos(v);return[r*Math.cos(u),.45*Math.sin(v),r*Math.sin(u)]};torus.push([P(i,j),P(i+1,j)],[P(i,j),P(i,j+1)])}
+const shapes=[[near(cube,2),.12,.18,34,'#7df9ff'],[near(ico,2),.87,.22,30,'#ff7ac6'],[torus,.14,.74,38,'#ffe66d'],[near(octa,2.121),.86,.72,32,'#a78bfa'],[near(cube,2),.74,.45,14,'#ff7ac6'],[near(ico,2),.25,.43,11,'#7df9ff']];
+function draw(ms){
+const t=still?2:ms/1000,w=head.clientWidth,h=head.clientHeight,visible=head.getBoundingClientRect().bottom>0;
+if(visible){
+if(c.width!==w||c.height!==h){c.width=w;c.height=h}g.clearRect(0,0,w,h);
+for(let i=0;i<160;i++){const z=(i*.377+t*.06)%1,a=i*2.399,r=z*z*Math.max(w,h)*.8;g.fillStyle=`rgba(255,255,255,${z})`;g.fillRect(w/2+Math.cos(a)*r,h/2+Math.sin(a)*r,z*2.6,z*2.6)}
+g.lineWidth=1.3;
+shapes.forEach(([E,x,y,size,col],k)=>{const s=size*Math.min(1.5,Math.max(.8,w/600)),A=t*(.5+k*.08),B=t*.35+k,cx=x*w+mx*(20+k*14),cy=y*h+my*(20+k*14)+Math.sin(t+k)*12;
+const p=v=>{let X=v[0]*Math.cos(A)-v[2]*Math.sin(A),Z=v[0]*Math.sin(A)+v[2]*Math.cos(A),Y=v[1]*Math.cos(B)-Z*Math.sin(B);Z=v[1]*Math.sin(B)+Z*Math.cos(B);const q=5/(5+Z);return[cx+X*s*q,cy+Y*s*q]};
+g.strokeStyle=col;g.shadowColor=col;g.shadowBlur=8;g.beginPath();E.forEach(([a,b])=>{g.moveTo(...p(a));g.lineTo(...p(b))});g.stroke()});g.shadowBlur=0}
+if(!still)requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+const app=document.getElementById('app');
+if(!still)new MutationObserver(()=>app.animate([{opacity:0,transform:'perspective(900px) rotateY(-14deg) translateX(40px) scale(.95)'},{opacity:1,transform:'none'}],{duration:550,easing:'cubic-bezier(.2,.8,.2,1)'})).observe(app,{childList:true});
+})();
+</script>
+</body></html>
